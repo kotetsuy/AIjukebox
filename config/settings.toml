@@ -31,7 +31,7 @@ min_score = 90
 
 [llm]
 base_url = "http://localhost:9931"
-model = "qwen3.6"
+model = "qwen4"
 # 100文字のコメントでも日本語は150トークンに収まらず文が途中で切れるため 256。
 # 長さは max_chars 側のトリムで担保する。
 max_tokens = 256

@@ -3,7 +3,7 @@
 #
 # 起動順 (前のものが上がってから次に進む):
 #   1. VOICEVOX ENGINE (docker)   :50021
-#   2. llama-server (Qwen3.6)     :9931
+#   2. llama-server (Qwen4)     :9931
 #   3. Icecast                    :8100   ← config/icecast.xml (sudo不要)
 #   4. Liquidsoap                 :1234 (telnet) → Icecast へ配信
 #   5. program_service            :8765   ← 表示系 + WebSocket
@@ -22,7 +22,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 SESSION="aijukebox"
 
 LLAMA_BIN="${LLAMA_BIN:-$HOME/llama.cpp/build/bin/llama-server}"
-QWEN_MODEL="$HOME/AIassistant/qwen3.6/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
+QWEN_MODEL="$HOME/qwen4/Qwen4-35B-A3B-Q4_K-00001-of-00003.gguf"
 LLAMA_HOST="127.0.0.1"
 LLAMA_PORT="9931"
 LLAMA_CTX="8192"
@@ -91,6 +91,10 @@ command -v google-chrome >/dev/null || warn "google-chrome が見つかりませ
 
 [[ -x "$LLAMA_BIN"   ]] || die "llama-server がありません: $LLAMA_BIN"
 [[ -f "$QWEN_MODEL"  ]] || die "Qwen モデルがありません: $QWEN_MODEL"
+for shard in 00002 00003; do
+    part="${QWEN_MODEL%-00001-of-00003.gguf}-${shard}-of-00003.gguf"
+    [[ -f "$part" ]] || die "Qwen モデルが見つかりません: $part"
+done
 [[ -x .venv/bin/python ]] || die ".venv がありません。先に 'uv sync' を実行してください"
 [[ -f config/settings.toml ]] || die "config/settings.toml がありません"
 [[ -f config/icecast.xml   ]] || die "config/icecast.xml がありません"
@@ -151,7 +155,7 @@ printf -v llama_command '%q ' env "ROCM_PATH=${ROCM_PATH:-/opt/rocm}" \
     "HIP_VISIBLE_DEVICES=${HIP_VISIBLE_DEVICES:-0}" "LLAMA_BIN=$LLAMA_BIN" \
     bash "$PWD/scripts/run_llama.sh" -m "$QWEN_MODEL" \
     --host "$LLAMA_HOST" --port "$LLAMA_PORT" \
-    -ngl "$LLAMA_NGL" -c "$LLAMA_CTX" -fit off
+    -ngl "$LLAMA_NGL" -c "$LLAMA_CTX" -fit off --alias qwen4
 new_window "llama" "$llama_command"
 
 # モデルロードに時間がかかるのでタイムアウト長め

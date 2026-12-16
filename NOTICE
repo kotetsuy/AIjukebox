@@ -44,7 +44,7 @@ carries its own terms, which the operator is responsible for observing.
   keep the corresponding credit visible.
   https://voicevox.hiroshiba.jp/
 
-- Qwen3.6 (served via llama.cpp) for the DJ commentary.
+- Qwen4 (served via llama.cpp) for the DJ commentary.
 
 - MusicBrainz, queried by scripts/enrich_mb.py to fill in track metadata.
   Its data is licensed by the MetaBrainz Foundation; observe their terms and

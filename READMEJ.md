@@ -16,7 +16,7 @@ For English, see [README.md](README.md).
         └──────┬───────┘
                │ ID3タグ + MusicBrainz
         ┌──────▼───────┐        ┌─────────────┐
-        │  library.db  │───────▶│ Qwen3.6     │ 紹介コメント生成
+        │  library.db  │───────▶│ Qwen4     │ 紹介コメント生成
         └──────────────┘        └──────┬──────┘
                                        │
                                 ┌──────▼──────┐
@@ -81,10 +81,10 @@ docker run -d --name voicevox_engine --restart unless-stopped \
 **話者「波音リツ / ノーマル」が必要。** speaker_id は起動時に
 `GET /speakers` から名前で引くので、VOICEVOX のバージョンが変わっても追従する。
 
-### 2.4 llama.cpp と Qwen3.6
+### 2.4 llama.cpp と Qwen4
 
 llama.cpp を gfx1151 向けにビルドし、`llama-server` を用意する。
-モデルは `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf`(約22GB)を想定。
+モデルは `~/qwen4/Qwen4-35B-A3B-Q4_K-00001-of-00003.gguf`（3 分割、合計約 31 GiB）を想定。
 
 > **重要:** `HSA_OVERRIDE_GFX_VERSION` は設定しないこと。
 > gfx1151 ネイティブビルドなので、arch を上書きすると動かなくなる。
@@ -216,7 +216,7 @@ tmux セッション `aijukebox` の中で、以下を順に立ち上げる。
 | # | サービス | ポート |
 |---|---|---|
 | 1 | VOICEVOX ENGINE (docker) | 50021 |
-| 2 | llama-server (Qwen3.6) | 9931 |
+| 2 | llama-server (Qwen4) | 9931 |
 | 3 | Icecast | 8100 |
 | 4 | Liquidsoap (telnet 制御) | 1234 |
 | 5 | program_service(番組進行 + 表示系) | 8765 |

@@ -17,7 +17,7 @@ MusicBrainz, and that is a separate command you run by hand.
         └──────┬───────┘
                │ ID3 tags + MusicBrainz
         ┌──────▼───────┐        ┌─────────────┐
-        │  library.db  │───────▶│ Qwen3.6     │ writes the DJ intro
+        │  library.db  │───────▶│ Qwen4     │ writes the DJ intro
         └──────────────┘        └──────┬──────┘
                                        │
                                 ┌──────▼──────┐
@@ -84,10 +84,10 @@ docker run -d --name voicevox_engine --restart unless-stopped \
 The speaker id is resolved by name from `GET /speakers` at startup, so it keeps
 working across VOICEVOX versions.
 
-### 2.4 llama.cpp and Qwen3.6
+### 2.4 llama.cpp and Qwen4
 
 Build llama.cpp for gfx1151 and make `llama-server` available. The expected
-model is `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` (~22GB).
+model is `~/qwen4/Qwen4-35B-A3B-Q4_K-00001-of-00003.gguf` (three shards, ~31 GiB total).
 
 > **Important:** do not set `HSA_OVERRIDE_GFX_VERSION`. The build is native
 > gfx1151, and overriding the arch breaks it.
@@ -221,7 +221,7 @@ service to respond before moving to the next.
 | # | Service | Port |
 |---|---|---|
 | 1 | VOICEVOX ENGINE (docker) | 50021 |
-| 2 | llama-server (Qwen3.6) | 9931 |
+| 2 | llama-server (Qwen4) | 9931 |
 | 3 | Icecast | 8100 |
 | 4 | Liquidsoap (telnet control) | 1234 |
 | 5 | program_service (show runner + display) | 8765 |
