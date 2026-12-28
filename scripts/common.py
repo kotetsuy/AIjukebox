@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS tracks (
     -- ID3由来(scanで毎回上書きしてよい)
     title TEXT,
     artist TEXT,
+    original_title TEXT,
+    original_artist TEXT,
     album TEXT,
     release_date TEXT,
     genre TEXT,
@@ -109,6 +111,11 @@ def connect_db(db_path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA_SQL)
+    # 既存DBは次回スキャン時に原表記が入る。
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(tracks)")}
+    for column in ("original_title", "original_artist"):
+        if column not in columns:
+            conn.execute(f"ALTER TABLE tracks ADD COLUMN {column} TEXT")
     conn.commit()
     return conn
 

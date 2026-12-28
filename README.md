@@ -176,6 +176,11 @@ uv run --no-sync scripts/scan_library.py
 
 Reads ID3 tags into `db/library.db`. **Fully offline and safe to re-run.**
 
+The scanner converts English words in titles, artist names, albums, genres and
+composer names to katakana. To override a word or a full tag, edit
+`config/readings.toml` and rescan. Original titles and artist names remain
+searchable. Audio files are unchanged.
+
 ```
 走査: /home/you/AIjukebox/library
   取り込み 15 曲 / 失敗 0 件

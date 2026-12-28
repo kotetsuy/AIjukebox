@@ -13,11 +13,15 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import tomllib
+import unicodedata
+from functools import cache
 from pathlib import Path
 
+import alkana
 import mutagen
 
-from common import connect_db, load_settings, resolve_path
+from common import PROJECT_ROOT, connect_db, load_settings, resolve_path
 
 # easy=True で拾えないフォーマット固有タグの補完マップ。
 # EasyMP4 は composer(©wrt)に対応していないため m4a で必要になる。
@@ -45,9 +49,11 @@ EASY_KEYS = {
 UPSERT_SQL = """
 INSERT INTO tracks (
     filepath, title, artist, album, release_date, genre, composer,
-    duration_sec, last_scanned
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+    duration_sec, original_title, original_artist, last_scanned
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
 ON CONFLICT(filepath) DO UPDATE SET
+    original_title   = excluded.original_title,
+    original_artist  = excluded.original_artist,
     title            = excluded.title,
     artist           = excluded.artist,
     album            = excluded.album,
@@ -96,6 +102,43 @@ def _first(value) -> str | None:
     return s or None
 
 
+_WORD = re.compile(r"[a-zA-Zａ-ｚＡ-ＺÀ-ÖØ-öø-ɏ]+(?:['’＇][a-zA-Zａ-ｚＡ-ＺÀ-ÖØ-öø-ɏ]+)*")
+_LETTERS = dict(zip("abcdefghijklmnopqrstuvwxyz", (
+    "エー ビー シー ディー イー エフ ジー エイチ アイ ジェイ ケー エル エム "
+    "エヌ オー ピー キュー アール エス ティー ユー ブイ ダブリュー エックス ワイ ゼット"
+).split(), strict=True))
+
+
+def _key(text: str) -> str:
+    return unicodedata.normalize("NFKC", text).replace("’", "'").lower()
+
+
+@cache
+def readings() -> dict[str, str]:
+    with (PROJECT_ROOT / "config" / "readings.toml").open("rb") as f:
+        return {_key(k): v for k, v in tomllib.load(f).items()}
+
+
+def katakana(text: str) -> str:
+    """タグ全体の指定を優先し、未知の短い大文字略語は一文字ずつ読む。"""
+    overrides = readings()
+    if value := overrides.get(_key(text)):
+        return value
+
+    def replace(match: re.Match) -> str:
+        word = match[0]
+        key = _key(word)
+        if not key.isascii():
+            return word
+        if value := overrides.get(key) or alkana.get_kana(key):
+            return value
+        if len(key) == 1 or (word.isupper() and len(key) <= 4 and key.isalpha()):
+            return "".join(_LETTERS[c] for c in key)
+        return word
+
+    return _WORD.sub(replace, text)
+
+
 def read_tags(path: Path) -> dict[str, object] | None:
     """1ファイルからタグとdurationを抽出する。読めなければ None。"""
     easy = mutagen.File(path, easy=True)
@@ -123,6 +166,13 @@ def read_tags(path: Path) -> dict[str, object] | None:
     # タイトルが無い曲はDJが紹介できないのでファイル名で代用する
     if not tags.get("title"):
         tags["title"] = path.stem
+
+    # MusicBrainz 照合と原題検索には変換前の表記を残す。
+    tags["original_title"] = tags["title"]
+    tags["original_artist"] = tags["artist"]
+    for col in ("title", "artist", "album", "genre", "composer"):
+        if isinstance(value := tags[col], str):
+            tags[col] = katakana(value)
 
     length = getattr(easy.info, "length", None)
     tags["duration_sec"] = int(length) if length else None
@@ -165,6 +215,8 @@ def scan(conn, library: Path, extensions: set[str]) -> tuple[int, list[Path]]:
                 tags["genre"],
                 tags["composer"],
                 tags["duration_sec"],
+                tags["original_title"],
+                tags["original_artist"],
             ),
         )
         ok += 1

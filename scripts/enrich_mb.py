@@ -19,7 +19,10 @@ import musicbrainzngs as mb
 
 from common import connect_db, load_settings, normalize_text, resolve_path
 
-COLUMNS = "filepath, title, artist, duration_sec"
+COLUMNS = (
+    "filepath, COALESCE(original_title, title) AS title, "
+    "COALESCE(original_artist, artist) AS artist, duration_sec"
+)
 SELECT_ALL = f"SELECT {COLUMNS} FROM tracks"
 
 # 既定は「未補完のみ」。not_found はタグ不備が原因で再試行しても結果が変わらない

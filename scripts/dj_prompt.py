@@ -163,8 +163,9 @@ def find_tracks(conn, title: str | None, all_tracks: bool):
         return conn.execute("SELECT * FROM tracks ORDER BY artist").fetchall()
     if title:
         return conn.execute(
-            "SELECT * FROM tracks WHERE title LIKE ? OR artist LIKE ? ORDER BY artist",
-            (f"%{title}%", f"%{title}%"),
+            "SELECT * FROM tracks WHERE title LIKE ?1 OR artist LIKE ?1 "
+            "OR original_title LIKE ?1 OR original_artist LIKE ?1 ORDER BY artist",
+            (f"%{title}%",),
         ).fetchall()
     return conn.execute("SELECT * FROM tracks ORDER BY RANDOM() LIMIT 1").fetchall()
 

@@ -8,6 +8,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "aiohttp" },
+    { name = "alkana" },
     { name = "httpx" },
     { name = "musicbrainzngs" },
     { name = "mutagen" },
@@ -16,6 +17,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "aiohttp", specifier = ">=3.9" },
+    { name = "alkana", specifier = ">=0.0.3" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "musicbrainzngs", specifier = ">=0.7.1" },
     { name = "mutagen", specifier = ">=1.47" },
@@ -186,6 +188,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/61/62/06741b579156360248d1ec624842ad0edf697050bbaf7c3e46394e106ad1/aiosignal-1.4.0.tar.gz", hash = "sha256:f47eecd9468083c2029cc99945502cb7708b082c232f9aca65da147157b251c7", size = 25007, upload-time = "2025-07-03T22:54:43.528Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/fb/76/641ae371508676492379f16e2fa48f4e2c11741bd63c48be4b12a6b09cba/aiosignal-1.4.0-py3-none-any.whl", hash = "sha256:053243f8b92b990551949e63930a839ff0cf0b0ebbe0597b0f3fb19e1a0fe82e", size = 7490, upload-time = "2025-07-03T22:54:42.156Z" },
+]
+
+[[package]]
+name = "alkana"
+version = "0.0.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/79/c6/d46afa94e24368f1f0014a861a86da2a2d26b0875da7a00a8ec41f4ba47d/alkana-0.0.3.tar.gz", hash = "sha256:95f40ab8d0a9446d7767bb71a22a64ffa032f5da7aa46aa6cb3afc93299fe6be", size = 369951, upload-time = "2021-10-07T21:25:21.725Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/cd/4d/7be66b63787ff4a9008141ebd181f16e993bee91f2c42f0dd32d2aa8b0ea/alkana-0.0.3-py3-none-any.whl", hash = "sha256:9e9bd5502522cc93beaec44b7ae14e8bb409b055bc07d5c054fff3f93f53dd85", size = 371251, upload-time = "2021-10-07T21:25:19.225Z" },
 ]
 
 [[package]]
