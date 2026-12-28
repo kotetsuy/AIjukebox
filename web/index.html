@@ -127,7 +127,7 @@
   import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
   import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 
-  const VRM_URL = "/vrm/dj.vrm";
+  const VRM_URL = "/vrm/Natsu_Bandgal_Final.vrm";
   const WS_URL = `ws://${location.host}/ws`;
 
   const $ = (id) => document.getElementById(id);
@@ -151,8 +151,8 @@
   // バストアップ。顔だけのアップにするとトランスポートボタンが体に重なるので、
   // 少し引いて下半分に UI の余白を作る。
   const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 20);
-  camera.position.set(0, 1.28, 2.4);
-  camera.lookAt(0, 1.18, 0);
+  camera.position.set(0, 1.48, 2.4);
+  camera.lookAt(0, 1.38, 0);
 
   const light = new THREE.DirectionalLight(0xffffff, 1.2);
   light.position.set(1, 2, 2);

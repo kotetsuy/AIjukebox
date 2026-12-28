@@ -156,7 +156,7 @@ MusicBrainz を使わないなら、この設定は省いてよい(`enrich_mb.py
 
 ```bash
 cp -r /path/to/music/*.mp3 library/
-cp /path/to/avatar.vrm vroid/dj.vrm
+cp /path/to/avatar.vrm vroid/Natsu_Bandgal_Final.vrm
 
 # 任意: アートワークが無い曲の背景に使う画像
 mkdir -p images && cp /path/to/*.jpg images/
@@ -368,7 +368,7 @@ rm cache/intros/*.wav cache/intros/*.json
 
 ### 表示系にアバターが出ない
 
-`vroid/dj.vrm` があるか確認する。ブラウザのコンソールに読み込みエラーが出る。
+`vroid/Natsu_Bandgal_Final.vrm` があるか確認する。ブラウザのコンソールに読み込みエラーが出る。
 
 ### 「Liquidsoap に接続できません」で program_service が起動しない
 
