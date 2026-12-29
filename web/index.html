@@ -127,7 +127,7 @@
   import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
   import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 
-  const VRM_URL = "/vrm/Natsu_Bandgal_Final.vrm";
+  const VRM_URL = "/vrm/Natsu_BandGal_Slim_V2.vrm";
   const WS_URL = `ws://${location.host}/ws`;
 
   const $ = (id) => document.getElementById(id);
@@ -151,8 +151,9 @@
   // バストアップ。顔だけのアップにするとトランスポートボタンが体に重なるので、
   // 少し引いて下半分に UI の余白を作る。
   const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 20);
-  camera.position.set(0, 1.48, 2.4);
-  camera.lookAt(0, 1.38, 0);
+  camera.position.set(0, 1.38, 2.4);
+  // 俯角を保ったまま、カメラと注視点を一緒に上下させる。
+  camera.lookAt(0, camera.position.y - 0.10, 0);
 
   const light = new THREE.DirectionalLight(0xffffff, 1.2);
   light.position.set(1, 2, 2);
@@ -254,6 +255,24 @@
       VRMUtils.removeUnnecessaryJoints(gltf.scene);
       scene.add(gltf.scene);
       VRMUtils.rotateVRM0(vrm);
+      if (vrm.lookAt) {
+        vrm.lookAt.target = camera;
+        // このモデルの視線原点は頭の付け根なので、両目の中央に合わせる。
+        const bone = (name) => vrm.humanoid.getRawBoneNode(name);
+        const left = bone("leftEye"), right = bone("rightEye");
+        if (left && right) {
+          const midpoint = left.getWorldPosition(new THREE.Vector3())
+            .lerp(right.getWorldPosition(new THREE.Vector3()), 0.5);
+          vrm.lookAt.offsetFromHeadBone.copy(bone("head").worldToLocal(midpoint));
+        }
+        // モデルの眼球可動域内で、カメラまでの角度をそのまま反映する。
+        const { rangeMapHorizontalInner, rangeMapHorizontalOuter,
+                rangeMapVerticalUp, rangeMapVerticalDown } = vrm.lookAt.applier;
+        for (const range of [rangeMapHorizontalInner, rangeMapHorizontalOuter,
+                             rangeMapVerticalUp, rangeMapVerticalDown]) {
+          if (range?.outputScale > 0) range.inputMaxValue = range.outputScale;
+        }
+      }
       applyRestPose();
       connectWS();
     },

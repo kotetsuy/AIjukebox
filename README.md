@@ -159,7 +159,7 @@ If you never run `enrich_mb.py`, you can skip this entirely.
 
 ```bash
 cp -r /path/to/music/*.mp3 library/
-cp /path/to/avatar.vrm vroid/Natsu_Bandgal_Final.vrm
+cp /path/to/avatar.vrm vroid/Natsu_BandGal_Slim_V2.vrm
 
 # Optional: backgrounds used for tracks that have no embedded artwork
 mkdir -p images && cp /path/to/*.jpg images/
@@ -383,7 +383,7 @@ editing the script.
 
 ### No avatar in the display
 
-Check that `vroid/Natsu_Bandgal_Final.vrm` exists. The browser console will show a load error.
+Check that `vroid/Natsu_BandGal_Slim_V2.vrm` exists. The browser console will show a load error.
 
 ### program_service exits with "Liquidsoap に接続できません"
 
