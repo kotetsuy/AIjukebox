@@ -174,6 +174,8 @@
   // したがって AudioContext の時計は使えず、performance.now() で進める。
   let visemeSchedule = []; // [{time(ms), name}] 昇順
 
+  let speechStart = 0;
+
   function scheduleVisemes(msg) {
     const base = performance.now() + (msg.delay_ms ?? 0);
     const items = [];
@@ -184,6 +186,7 @@
       items.push({ time: t0 + (vdurations[i] ?? 100), name: "sil" });
     }
     items.sort((a, b) => a.time - b.time);
+    speechStart = base;
     visemeSchedule = items;
   }
 
@@ -196,9 +199,72 @@
   }
 
   // ---- 待機モーション(呼吸・体揺れ・頭の微動)------------------------
-  const IDLE = { breathHz: 0.25, swayHz: 0.13, headHz: 0.08 };
-  function applyIdlePose(t) {
-    if (!vrm?.humanoid) return;
+  const IDLE = {
+    breathHz: 0.25, // 胸の上下動
+    swayHz: 0.13, // 体の左右揺れ
+  };
+
+  const gazeTarget = new THREE.Object3D();
+  const glance = new THREE.Vector2();
+  const eyes = new THREE.Vector2();
+  const headTurn = new THREE.Vector2();
+  let glanceIn = 2.5;
+  let blinkIn = 2.2 + Math.random() * 3.5;
+  let relaxed = 0;
+  let idleTime = 0;
+
+  function updateFace(dt) {
+    const mgr = vrm.expressionManager;
+    if (!mgr) return;
+
+    // 閉じる 70 ms、閉眼 30 ms、開く 140 ms。開眼後から次を計る。
+    blinkIn -= dt;
+    const age = -blinkIn;
+    const blink = THREE.MathUtils.smoothstep(age, 0, 0.07)
+      - THREE.MathUtils.smoothstep(age, 0.10, 0.24);
+    if (age >= 0.24) blinkIn = 2.2 + Math.random() * 3.5;
+    if (mgr.getExpression("blink")) mgr.setValue("blink", blink);
+
+    // 発話時は母音を優先。再生開始前の待ち時間は待機表情を保つ。
+    const expression = mgr.getExpression("relaxed");
+    if (!expression || expression.isBinary) return;
+    const speaking = visemeSchedule.length > 0 && performance.now() >= speechStart;
+    relaxed = THREE.MathUtils.damp(
+      relaxed, speaking ? 0 : 0.12, speaking ? 24 : 3, dt,
+    );
+    mgr.setValue("relaxed", relaxed * (1 - blink));
+  }
+
+  function updateGaze(dt) {
+    if (!vrm.lookAt) return;
+    glanceIn -= dt;
+    if (glanceIn <= 0) {
+      if (glance.lengthSq()) {
+        glance.set(0, 0);
+        glanceIn = 2.5 + Math.random() * 3;
+      } else {
+        // カメラ付近に視線を短く外す。角度はラジアン。
+        const side = Math.random() < 0.5 ? -1 : 1;
+        glance.set(side * (0.055 + Math.random() * 0.05),
+          (Math.random() - 0.6) * 0.08);
+        glanceIn = 0.75 + Math.random() * 0.65;
+      }
+    }
+    eyes.lerp(glance, 1 - Math.exp(-32 * dt));
+    headTurn.lerp(eyes, 1 - Math.exp(-4 * dt));
+    gazeTarget.position.copy(camera.position);
+    gazeTarget.position.x += camera.position.z * Math.tan(eyes.x);
+    gazeTarget.position.y += camera.position.z * Math.tan(eyes.y);
+  }
+
+  function applyIdlePose(delta) {
+    // バックグラウンドから復帰した直後の急な姿勢変化を抑える。
+    const dt = Math.min(delta, 0.1);
+    idleTime += dt;
+    const t = idleTime;
+    updateFace(dt);
+    updateGaze(dt);
+    if (!vrm.humanoid) return;
     const get = (n) => vrm.humanoid.getNormalizedBoneNode(n);
     const spine = get("spine");
     const chest = get("chest") || get("upperChest");
@@ -207,14 +273,26 @@
 
     const breath = Math.sin(t * 2 * Math.PI * IDLE.breathHz);
     const sway = Math.sin(t * 2 * Math.PI * IDLE.swayHz);
-    const sway2 = Math.sin(t * 2 * Math.PI * IDLE.swayHz * 1.3 + 0.7);
+    const sway2 = Math.sin(
+      t * 2 * Math.PI * (IDLE.swayHz * 1.3) + 0.7,
+    );
 
-    if (spine) { spine.rotation.x = breath * 0.012; spine.rotation.z = sway * 0.02; }
-    if (chest) { chest.rotation.x = breath * 0.008; chest.rotation.z = sway2 * 0.012; }
+    if (spine) {
+      spine.rotation.x = breath * 0.012;
+      spine.rotation.z = sway * 0.02;
+    }
+    if (chest) {
+      chest.rotation.x = breath * 0.008;
+      chest.rotation.z = sway2 * 0.012;
+    }
+    const left = get("leftShoulder");
+    const right = get("rightShoulder");
+    if (left) left.rotation.z = breath * 0.006;
+    if (right) right.rotation.z = -breath * 0.006;
     if (neck) neck.rotation.z = sway * 0.01;
     if (head) {
-      head.rotation.x = Math.sin(t * 2 * Math.PI * IDLE.headHz * 1.3 + 1.3) * 0.015;
-      head.rotation.y = Math.sin(t * 2 * Math.PI * IDLE.headHz) * 0.03;
+      head.rotation.x = Math.sin(t * 0.65 + 1.3) * 0.01 - headTurn.y * 0.4;
+      head.rotation.y = Math.sin(t * 0.50) * 0.014 + headTurn.x * 0.4;
     }
   }
 
@@ -233,7 +311,7 @@
     requestAnimationFrame(animate);
     const delta = clock.getDelta();
     if (vrm) {
-      applyIdlePose(performance.now() / 1000);
+      applyIdlePose(delta);
       const now = performance.now();
       while (visemeSchedule.length && visemeSchedule[0].time <= now) {
         applyViseme(visemeSchedule.shift().name);
@@ -256,7 +334,8 @@
       scene.add(gltf.scene);
       VRMUtils.rotateVRM0(vrm);
       if (vrm.lookAt) {
-        vrm.lookAt.target = camera;
+        gazeTarget.position.copy(camera.position);
+        vrm.lookAt.target = gazeTarget;
         // このモデルの視線原点は頭の付け根なので、両目の中央に合わせる。
         const bone = (name) => vrm.humanoid.getRawBoneNode(name);
         const left = bone("leftEye"), right = bone("rightEye");
